@@ -1,0 +1,100 @@
+rules_version = '2';
+
+// =====================================================================
+// BizMind AI - Firestore Security Rules
+// Salin seluruh isi file ini ke Firebase Console > Firestore Database > Rules
+// GANTI email di fungsi isDev() dengan email developer (sama dengan
+// DEVELOPER_EMAIL di app/build.gradle.kts).
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isDev() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && myEmail() == 'asharadittama26@gmail.com';
+    }
+
+    function validPlan(p) {
+      return p in ['FREE', 'PRO', 'BUSINESS'];
+    }
+
+    // ---------------- Profil user ----------------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isDev());
+
+      // Akun baru selalu mulai dari paket FREE, email harus sama dengan akun login
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.plan == 'FREE';
+
+      // Update biasa: user TIDAK boleh mengubah plan/email/kode/jenis usaha sendiri
+      allow update: if signedIn() && request.auth.uid == uid && (
+        !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['plan', 'planExpiresAt', 'activationCode', 'email', 'businessType'])
+        ||
+        // Upgrade paket: hanya jika memakai kode aktivasi valid milik email ini,
+        // belum pernah dipakai, dan ditandai terpakai di batch yang sama.
+        (
+          request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['plan', 'planExpiresAt', 'activationCode'])
+          && validPlan(request.resource.data.plan)
+          && get(/databases/$(database)/documents/activation_codes/$(request.resource.data.activationCode)).data.email == myEmail()
+          && get(/databases/$(database)/documents/activation_codes/$(request.resource.data.activationCode)).data.used == false
+          && get(/databases/$(database)/documents/activation_codes/$(request.resource.data.activationCode)).data.plan == request.resource.data.plan
+          && getAfter(/databases/$(database)/documents/activation_codes/$(request.resource.data.activationCode)).data.usedBy == uid
+          && request.resource.data.planExpiresAt <= request.time + duration.value(
+               get(/databases/$(database)/documents/activation_codes/$(request.resource.data.activationCode)).data.durationDays + 1, 'd')
+        )
+      );
+
+      allow delete: if false;
+
+      // Data bisnis, chat AI, keputusan: hanya pemilik akun
+      match /{sub=**} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    // ---------------- Permintaan langganan ----------------
+    match /subscription_requests/{reqId} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.status == 'PENDING'
+        && validPlan(request.resource.data.plan);
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isDev());
+      allow update, delete: if isDev();
+    }
+
+    // ---------------- Kode aktivasi (dibuat developer) ----------------
+    match /activation_codes/{code} {
+      // Hanya developer yang bisa membuat / melihat semua kode
+      allow create: if isDev()
+        && validPlan(request.resource.data.plan)
+        && request.resource.data.used == false;
+      allow list, delete: if isDev();
+
+      // User hanya bisa membaca kode yang ditujukan ke email miliknya
+      allow get: if isDev() || (signedIn() && resource.data.email == myEmail());
+
+      // User menandai kode terpakai (sekali saja), bersamaan dengan upgrade profil
+      allow update: if signedIn()
+        && resource.data.email == myEmail()
+        && resource.data.used == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.activationCode == code;
+    }
+  }
+}

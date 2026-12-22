@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "672027267840",
+    "project_id": "bizmind-ai-914f9",
+    "storage_bucket": "bizmind-ai-914f9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:672027267840:android:1aa9fd4461ca6b68d719e5",
+        "android_client_info": {
+          "package_name": "com.swu.bizmindai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "672027267840-t9nfgpn23d6427vd7qk9mutiicbmnmja.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.swu.bizmindai",
+            "certificate_hash": "25635ca2957f82aedbd00ac7167a1da02fbc1c24"
+          }
+        },
+        {
+          "client_id": "672027267840-53f2u01f7emi93mkp4usn6mj36ap57so.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAh0JryiGlXdrEuGqlhkiTe6uubJD_sDF0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "672027267840-53f2u01f7emi93mkp4usn6mj36ap57so.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
