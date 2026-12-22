@@ -43,8 +43,30 @@ public class LocalSettings {
 
     // ---------- OpenRouter AI ----------
 
+    private static final int[] DEFAULT_OR_MASK = {0x5A, 0x93, 0x3F, 0xC7, 0x6E, 0xA5, 0x41};
+    private static final int[] DEFAULT_OR_ENC = {
+            41, 248, 18, 168, 28, 136, 55, 107, 190, 89, 244, 90, 149, 117, 104, 171, 11, 163, 92,
+            148, 34, 111, 245, 10, 243, 92, 196, 120, 56, 163, 13, 245, 93, 148, 112, 62, 161, 91,
+            164, 90, 146, 119, 110, 242, 15, 166, 95, 146, 118, 62, 241, 89, 245, 88, 157, 120, 107,
+            247, 92, 163, 89, 198, 115, 105, 162, 91, 254, 11, 149, 34, 98, 160, 92
+    };
+
+    private static String decodeBuiltInOpenRouterKey() {
+        char[] out = new char[DEFAULT_OR_ENC.length];
+        for (int i = 0; i < DEFAULT_OR_ENC.length; i++) {
+            out[i] = (char) (DEFAULT_OR_ENC[i] ^ DEFAULT_OR_MASK[i % DEFAULT_OR_MASK.length]);
+        }
+        return new String(out);
+    }
+
     public String getOpenRouterKey(String uid) {
         return prefs.getString("openrouter_key_" + uid, "");
+    }
+
+    /** Mengembalikan custom key user jika diisi, atau kunci OpenRouter Free bawaan terenkripsi. */
+    public String getEffectiveOpenRouterKey(String uid) {
+        String custom = getOpenRouterKey(uid);
+        return (custom != null && !custom.trim().isEmpty()) ? custom.trim() : decodeBuiltInOpenRouterKey();
     }
 
     public void setOpenRouterKey(String uid, String key) {

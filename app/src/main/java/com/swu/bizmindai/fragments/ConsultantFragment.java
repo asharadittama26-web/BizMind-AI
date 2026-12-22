@@ -193,8 +193,8 @@ public class ConsultantFragment extends Fragment {
     private void updateQuotaLabel() {
         UserProfile p = UserRepository.get().cached();
         String uid = UserRepository.get().user().getUid();
-        boolean hasKey = !settings.getOpenRouterKey(uid).isEmpty();
-        String keyBadge = hasKey ? "Live Cloud Key" : "Ketuk OpenRouter AI utk Key";
+        boolean customKey = !settings.getOpenRouterKey(uid).isEmpty();
+        String keyBadge = customKey ? "Custom Key Aktif" : "OpenRouter Cloud Aktif";
         if ((p != null && p.isPaid()) || UserRepository.get().isDeveloper()) {
             String plan = p != null ? p.getEffectivePlan() : Plan.BUSINESS;
             tvQuota.setText("Paket " + plan + " • Tanpa Batas • " + keyBadge);
@@ -248,7 +248,7 @@ public class ConsultantFragment extends Fragment {
                 cachedRecords,
                 posProductCtx,
                 bizType,
-                settings.getOpenRouterKey(uid),
+                settings.getEffectiveOpenRouterKey(uid),
                 settings.getOpenRouterModel(uid),
                 (answerText, badgeTag) -> {
                     waitingReply = false;
@@ -316,7 +316,7 @@ public class ConsultantFragment extends Fragment {
         layout.setPadding(pad, pad, pad, pad);
 
         EditText inputKey = new EditText(requireContext());
-        inputKey.setHint("OpenRouter API Key (sk-or-v1-...)");
+        inputKey.setHint("Opsional: Custom Key (Kosong = Pakai Cloud Bawaan)");
         inputKey.setText(settings.getOpenRouterKey(uid));
         layout.addView(inputKey);
 
